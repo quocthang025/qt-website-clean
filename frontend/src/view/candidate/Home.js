@@ -10,31 +10,87 @@ import { Link } from "react-router-dom";
 
 function Home() {
   const poster = process.env.PUBLIC_URL + "/image/poster4.jpg";
-  const [hotJobs, setHotJobs] = useState([{ employer: {}, locations: [] }]);
+
+  const [hotJobs, setHotJobs] = useState([]);
   const [hotCompanies, setHotCompanies] = useState([]);
   const [page, setPage] = useState({ links: [] });
   const [curPage, setCurPage] = useState(1);
 
+  const isProd = process.env.NODE_ENV === "production";
+
+  // ===== MOCK DATA =====
+  const mockJobs = [
+    {
+      id: 1,
+      jname: "Frontend Developer (React)",
+      min_salary: 15,
+      max_salary: 25,
+      employer: {
+        id: 1,
+        name: "Tech Corp",
+        logo: "https://via.placeholder.com/90",
+      },
+      locations: [{ id: 1, name: "Hà Nội" }],
+    },
+    {
+      id: 2,
+      jname: "Backend Developer (PHP)",
+      min_salary: null,
+      max_salary: null,
+      employer: {
+        id: 2,
+        name: "Startup VN",
+        logo: "https://via.placeholder.com/90",
+      },
+      locations: [{ id: 2, name: "TP.HCM" }],
+    },
+  ];
+
+  const mockCompanies = [
+    {
+      id: 1,
+      name: "Tech Corp",
+      logo: "https://via.placeholder.com/90",
+      job_num: 5,
+    },
+    {
+      id: 2,
+      name: "Startup VN",
+      logo: "https://via.placeholder.com/90",
+      job_num: 3,
+    },
+  ];
+
   const getHotJobs = async (apiURL) => {
+    if (isProd) {
+      setHotJobs(mockJobs);
+      setPage({ links: [] });
+      setCurPage(1);
+      return;
+    }
+
     await axios
       .get(apiURL)
       .then((res) => {
-        console.log(res.data);
         setHotJobs(res.data.data);
         delete res.data.data;
         setPage(res.data);
         setCurPage(res.data.current_page);
-        // console.log(res.data);
       })
       .catch((error) => {
         console.log(error);
       });
   };
+
   const getHotCompanies = async () => {
+    if (isProd) {
+      setHotCompanies(mockCompanies);
+      return;
+    }
+
     await axios
       .get("http://127.0.0.1:8000/api/companies/getHotList")
       .then((res) => {
-        console.log(res.data);
         setHotCompanies(res.data);
       })
       .catch((error) => {
@@ -43,7 +99,7 @@ function Home() {
   };
 
   useEffect(() => {
-    getHotJobs(`http://127.0.0.1:8000/api/jobs/getHotList`);
+    getHotJobs("http://127.0.0.1:8000/api/jobs/getHotList");
     getHotCompanies();
   }, []);
 
@@ -52,11 +108,12 @@ function Home() {
       <div>
         <img className="w-100" src={poster} alt="poster" />
       </div>
+
       <div className="mt-5 mx-4 pb-3 bg-white">
         <h4 className="pt-3 ps-4">Việc làm nổi bật</h4>
         <hr />
         <div className="row">
-          {hotJobs.map((job, index) => (
+          {hotJobs.map((job) => (
             <div
               key={"job" + job.id}
               className="col-md-5 my-2 d-flex border-bottom"
@@ -69,113 +126,68 @@ function Home() {
               >
                 <img
                   className="align-self-center"
-                  style={{
-                    maxHeight: "90px",
-                    maxWidth: "90px",
-                  }}
+                  style={{ maxHeight: "90px", maxWidth: "90px" }}
                   src={job.employer.logo}
-                  alt={"hotjob" + job.id}
+                  alt="logo"
                 />
               </Link>
-              <div style={{ fontSize: "15.5px" }}>
-                <div className="ms-4 mt-1 mb-2">
-                  <Link
-                    to={`/jobs/${job.id}`}
-                    className="nav-link fw-bold"
-                    style={{ fontSize: "18.5px" }}
-                  >
-                    {job.jname}
-                  </Link>
-                  <span className="text-secondary">{job.employer.name} </span>
-                  <div className="d-flex align-items-center">
-                    <BsCurrencyDollar />
-                    {job.min_salary ? (
-                      <span>
-                        {job.min_salary} - {job.max_salary} triệu VND
-                      </span>
-                    ) : (
-                      "Theo thỏa thuận"
-                    )}
-                  </div>
-                  <div className="d-flex align-items-center">
-                    <BsGeoAlt />
-                    &nbsp;
-                    {job.locations.map((item, index) => (
-                      <span key={"job_location_" + job.id + "-" + item.id}>
-                        {item.name}
-                        {index !== job.locations.length - 1 && ", "}
-                      </span>
-                    ))}
-                  </div>
+
+              <div className="ms-4">
+                <Link
+                  to={`/jobs/${job.id}`}
+                  className="fw-bold nav-link"
+                >
+                  {job.jname}
+                </Link>
+                <div className="text-secondary">{job.employer.name}</div>
+
+                <div className="d-flex align-items-center">
+                  <BsCurrencyDollar />
+                  {job.min_salary
+                    ? `${job.min_salary} - ${job.max_salary} triệu VND`
+                    : "Theo thỏa thuận"}
+                </div>
+
+                <div className="d-flex align-items-center">
+                  <BsGeoAlt />
+                  &nbsp;
+                  {job.locations.map((loc, i) => (
+                    <span key={loc.id}>
+                      {loc.name}
+                      {i !== job.locations.length - 1 && ", "}
+                    </span>
+                  ))}
                 </div>
               </div>
             </div>
           ))}
         </div>
-        <div className="d-flex justify-content-center mt-3">
-          {page.links.map((item) => (
-            <button
-              key={'page' + item.label}
-              type="button"
-              className="btn btn-sm border me-2"
-              style={{
-                backgroundColor: curPage.toString() === item.label && "#1E90FF",
-                color: curPage.toString() === item.label ? "white" : "#1E90FF",
-              }}
-              onClick={() => getHotJobs(item.url)}
-            >
-              {item.label === "&laquo; Previous" && (
-                <BsCaretLeft style={{ fontSize: "18px" }} />
-              )}
-              {item.label === "Next &raquo;" && (
-                <BsCaretRight style={{ fontSize: "18px" }} />
-              )}
-              {item.label !== "&laquo; Previous" &&
-              item.label !== "Next &raquo;"
-                ? item.label
-                : null}
-            </button>
-          ))}          
-        </div>
       </div>
+
       <div className="mt-5 mx-4 bg-white">
         <h4 className="pt-3 ps-4">Top công ty nổi bật</h4>
         <hr />
         <div className="row ms-4 pb-4">
           {hotCompanies.map((company) => (
             <div
-              className="col-md-2 border rounded me-5"
-              key={"company" + company.id}
+              key={company.id}
+              className="col-md-2 border rounded me-5 text-center"
             >
-              <Link
-                to={`/companies/${company.id}`}
-                className="d-flex justify-content-center mx-auto"
-                style={{ width: "110px", height: "110px" }}
-              >
-                <img
-                  className="align-self-center"
-                  style={{
-                    maxHeight: "90px",
-                    maxWidth: "90px",
-                  }}
-                  src={company.logo}
-                  alt={"hot_company" + company.id}
-                />
-              </Link>
-              <div className="text-center mb-2">
-                <div className="fw-bold mb-1">{company.name}</div>
-                <span className="border rounded px-1 bg-mlight">
-                  {company.job_num} việc làm
-                </span>
-              </div>
+              <img
+                src={company.logo}
+                alt="company"
+                style={{ maxWidth: "90px", marginTop: "10px" }}
+              />
+              <div className="fw-bold mt-2">{company.name}</div>
+              <span className="border rounded px-1">
+                {company.job_num} việc làm
+              </span>
             </div>
           ))}
         </div>
       </div>
-      <div style={{ height: "40px" }}>
-        <span></span>
-      </div>
     </>
   );
 }
+
 export default Home;
